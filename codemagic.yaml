@@ -1,0 +1,44 @@
+workflows:
+  ios-test:
+    name: A Medias - Prueba sin firma
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: latest
+    scripts:
+      - name: Pruebas en simulador
+        script: bash ios/test.sh
+    artifacts:
+      - ios/*.xcresult
+  ios-beta:
+    name: A Medias - TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: AMediasApple
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: es.saullc06.amedias
+    scripts:
+      - name: Generar proyecto
+        script: |
+          set -e
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcode-project use-profiles
+      - name: Crear IPA
+        script: |
+          set -e
+          cd ios
+          xcode-project build-ipa --project AMedias.xcodeproj --scheme AMedias --archive-flags="CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+    artifacts:
+      - ios/build/ios/ipa/*.ipa
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
