@@ -207,3 +207,143 @@ html[data-theme="dark"]{color-scheme:dark;background:#101c18}
     .ticket-members label {padding:6px 8px}
   }
 }
+
+/* Layout shared by the calculator and the information page. */
+.mobile-summary {display:none}
+@media screen {
+  html {scroll-padding-block:1rem;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+  body {line-height:1.5;overflow-wrap:anywhere}
+  header,main,footer {max-width:1320px;padding-inline:clamp(14px,4vw,60px)}
+  header {height:auto;gap:16px;padding-block:19px}
+  header nav {gap:clamp(18px,3vw,40px)}
+  header nav a,footer a,header>a {display:inline-flex;align-items:center;min-height:44px}
+  .brand {white-space:nowrap;line-height:1.15}
+  .brand b {line-height:32px}
+  .preferences #language,.preferences #theme {height:44px}
+  .preferences #theme {width:44px}
+  #language-menu {max-width:calc(100vw - 90px)}
+  #language-menu button {min-height:44px}
+  .hero {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .hero>div:first-child {padding:clamp(32px,4vw,58px)}
+  .hero h1 {font-size:clamp(50px,6.1vw,84px);text-wrap:balance}
+  .hero p {font-size:clamp(16px,1.26vw,18px);line-height:1.55}
+  .hero-actions a,.hero-actions button {text-align:center;min-height:46px;display:grid;place-items:center}
+  .table-scene {container-type:inline-size}
+  .art {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .plate {width:68%;transform:none}
+  .plate::before {content:"";position:absolute;inset:4%;border:2px solid #748d83;border-radius:50%;box-shadow:0 0 0 3px #f8f6e3,0 0 0 4px #99a694}
+  .napkin {width:35%;left:40%;background:repeating-linear-gradient(90deg,#ffffff12 0 1px,transparent 1px 4px),linear-gradient(90deg,#8e4936,#ce7650 7%,#c36242 87%,#e99568);border-inline:3px double #f6c09a;transform:rotate(24deg)}
+  .fork,.knife {position:absolute;width:6%;height:min(60%,275px);background:linear-gradient(90deg,#636961,#f9f9ef 22%,#adb4ab 41%,#eff3ee 74%,#6a7269);filter:drop-shadow(3px 5px 3px #1e301d50)}
+  .fork {left:6%;clip-path:polygon(0 0,7% 0,12% 20%,24% 20%,29% 0,36% 0,40% 20%,57% 20%,61% 0,68% 0,72% 20%,86% 20%,91% 0,98% 0,100% 25%,65% 32%,74% 98%,62% 100%,38% 100%,26% 98%,35% 32%,0 25%)}
+  .knife {right:6%;clip-path:polygon(72% 0,78% 98%,65% 100%,30% 100%,24% 98%,35% 43%,5% 41%,9% 18%,24% 7%,43% 2%)}
+  .art .front {line-height:1.25;transform:rotate(-9deg);font-size:12px}
+  .front strong {font-size:20px}
+  .section-heading {align-items:center}
+  .section-heading a {flex:none;max-width:42%;text-align:right;padding-block:12px}
+  .workspace {gap:clamp(16px,2vw,28px)}
+  .workspace>*,.fields>*,.row>*,.actions>*,.filebar>*,.hero>*,fieldset,details {min-inline-size:0}
+  .card,.filebar,.sponsor {container-type:inline-size}
+  input,textarea,select,button {max-width:100%;font-family:inherit}
+  button {white-space:normal;overflow-wrap:anywhere}
+  input:not([type=checkbox]),select,textarea {font-size:16px;min-height:46px}
+  input[type=file] {height:auto;padding:6px;overflow:hidden;text-overflow:ellipsis}
+  input::file-selector-button {border:0;background:#dcecca;color:#123f34;border-radius:6px;padding:9px;margin-right:8px;max-width:100%}
+  textarea {resize:vertical}
+  .row input {flex:1 1 0}
+  .row button {flex:none;max-width:48%}
+  button:not(.remove):not(.chips button),details>summary {min-height:44px}
+  details>summary {padding-block:10px}
+  .chips button,.remove {min-height:36px;min-width:36px}
+  .chips li {padding-inline-end:0}
+  .ticket-members label {min-height:44px;cursor:pointer}
+  .ticket-members input {margin:0}
+  #receipt-preview,#sample-photo img {max-height:65svh;object-fit:contain}
+  #receipt-preview {width:100%}
+  #ticket-lines fieldset {scroll-margin-block:1rem}
+  #breakdown {overflow-x:auto}
+  .ledger {min-width:17rem}
+  .ledger td {white-space:nowrap}
+  .total strong {line-height:1.15;font-size:clamp(26px,10cqi,54px);letter-spacing:-.05em}
+  .total {background:radial-gradient(circle at 105% 125%,#356650 0 29%,transparent 29.4%),#174638}
+  .summary .line {padding-block:13px}
+  .line button {margin:4px}
+  #faq summary {min-height:44px;padding-block:10px}
+  #faq details {padding-block:8px}
+  footer>div {flex-wrap:wrap;gap:6px 22px}
+  .legal {max-width:880px;line-height:1.65}
+  .legal h1 {line-height:1.15}
+  .legal p+p {margin-top:14px}
+  @container (max-width:390px) {
+    .fields {display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+    .actions>* {flex:1 1 100%}
+    .ticket-line,#batch-panel {padding:12px}
+    .total {padding:18px}
+  }
+}
+@media screen and (max-width:950px) {
+  .hero>div:first-child {padding:30px}
+  .hero-actions {gap:8px}
+  .hero-actions button,.hero-actions a {font-size:13px;padding:11px 13px}
+  .workspace {grid-template-columns:minmax(0,1fr);margin-bottom:46px}
+  .card,[data-theme="dark"] .card {padding:clamp(18px,4vw,32px)}
+  .mobile-summary {display:block;padding:12px 0;font-weight:650;text-align:center;text-underline-offset:4px}
+  #ticket-status:empty + .mobile-summary {display:none}
+  .filebar {margin-top:-28px}
+  .art .front {transform:rotate(-9deg) scale(.86)}
+}
+@media screen and (max-width:800px) {
+  header {row-gap:3px;padding-block:12px}
+  header nav {justify-content:center;gap:36px}
+  header nav a {font-size:14px}
+  header>a:not(.brand) {order:3;width:100%;justify-content:center;font-size:14px}
+  .hero h1 {font-size:6.4vw}
+  .hero>div:first-child {padding:24px}
+  .hero p {font-size:15px}
+  .hero-actions>* {flex:1 1 100%}
+  .art .front {transform:rotate(-9deg) scale(.73)}
+  .fork,.knife {height:50%}
+}
+@media screen and (max-width:640px) {
+  .hero {grid-template-columns:minmax(0,1fr);border-radius:18px}
+  .hero h1 {font-size:clamp(36px,11.4vw,64px);margin:14px 0}
+  .hero p {max-width:100%;margin:0}
+  .hero-actions {margin-top:18px}
+  .hero-actions>* {flex:1 1 140px}
+  .table-scene {min-height:0;height:clamp(145px,39vw,198px)}
+  .plate {width:clamp(196px,57vw,275px)}
+  .napkin {height:210%;top:-50%;width:27%}
+  .art .front {transform:rotate(-9deg) scale(.59)}
+  .fork,.knife {height:84%;width:5%}
+  .section-heading {margin:18px 0 10px}
+  .section-heading h2 {font-size:clamp(20px,5.3vw,26px);line-height:1.15}
+  .section-heading a {font-size:13px}
+  #faq {margin:34px auto}
+  #faq h2,.legal h1 {font-size:27px}
+  footer {gap:4px}
+  footer>div {gap:5px 15px}
+  .filebar {padding:18px}
+}
+@media screen and (max-width:420px) {
+  #language .globe {display:none}
+  #language {gap:4px;padding:0 9px}
+  .brand {font-size:20px;gap:6px}
+  .brand b {width:30px;height:30px;font-size:30px;line-height:28px}
+  header {column-gap:5px}
+  header nav {gap:15px;justify-content:space-evenly}
+  .hero>div:first-child {padding:22px 18px}
+  .hero-actions>* {flex-basis:100%}
+  .card,[data-theme="dark"] .card {padding:16px}
+  .card h2 {font-size:23px}
+  .ticket-members label {font-size:14px}
+  #faq summary {font-size:15px}
+}
+@media screen and (max-height:500px) and (orientation:landscape) {
+  header {padding-block:5px}
+  header nav {display:none}
+  .hero>div:first-child {padding:20px}
+  .hero h1 {font-size:40px;margin:12px 0}
+  .table-scene {min-height:0}
+}
+@media (forced-colors:active) {
+  .ticket-members label:has(:checked) {outline:2px solid Highlight}
+}
