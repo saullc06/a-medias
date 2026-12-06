@@ -178,3 +178,32 @@ html[data-theme="dark"]{color-scheme:dark;background:#101c18}
   .section-heading a {text-align:right}
   .filebar {padding:17px}
 }
+
+@media screen {
+  #tracker {
+    display:flex; align-items:center; flex-wrap:wrap; gap:12px;
+    padding:16px; margin:16px 0; border-radius:15px;
+    color:#f6fcf4; background:#123f34; font-size:14px;
+  }
+  #tracker>div {flex:1 1 155px}
+  #meter {display:block;width:100%;height:9px;margin-top:8px;accent-color:#cbee98}
+  #pending {background:#d6efb2;color:#143e30;border:0;border-radius:22px;font-size:13px}
+  .ticket-line:focus-within {outline:2px solid #67996f;outline-offset:2px}
+  .ticket-line legend {padding:0 8px}
+  .ticket-line input:not([type=checkbox]) {margin-top:7px}
+  .ticket-members label {min-height:42px;overflow-wrap:anywhere;max-width:100%}
+  .ticket-members input {flex:none}
+  .ticket-line:has(.ticket-members input:checked) {border-inline-start:4px solid #79ab69}
+  #receipt summary {font-size:17px}
+  #batch-panel, #split, .row input {min-width:0}
+  .card h2 + .muted {margin:-8px 0 18px}
+  .card button.primary {border-radius:12px;min-height:48px}
+  .chips li {overflow-wrap:anywhere;max-width:100%}
+  @media (max-width:480px) {
+    .fields {flex-direction:column;gap:2px}
+    .fields>div {flex:auto}
+    .ticket-line,#batch-panel {padding:12px}
+    .ticket-members {gap:6px}
+    .ticket-members label {padding:6px 8px}
+  }
+}
