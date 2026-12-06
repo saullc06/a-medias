@@ -1,0 +1,15 @@
+name: iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [iphone/nativa]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ios/test.sh
