@@ -1,4 +1,7 @@
 const translations = {
+  "Ir al pendiente": ["First unassigned item", "Premier article à attribuer"],
+  "Productos asignados": ["Assigned items", "Articles attribués"],
+  "Añade los nombres y elige entre repartir un ticket o anotar un gasto.": ["Add names, then split a receipt or enter an expense.", "Ajoutez les noms, puis partagez un ticket ou saisissez une dépense."],
   "Ver resumen ↓": ["View summary ↓", "Voir le bilan ↓"],
   "Activar modo oscuro": ["Switch to dark mode", "Activer le mode sombre"],
   "Activar modo claro": ["Switch to light mode", "Activer le mode clair"],
