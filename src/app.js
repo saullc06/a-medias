@@ -39,6 +39,33 @@ function readCents(value) {
   const [whole, fraction = ''] = raw.split('.');
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
+function quickSplit() {
+  const result = el('quick-result');
+  const input = el('quick-total').value.trim();
+  const cents = readCents(input);
+  const count = Number(el('quick-count').value);
+  result.dataset.detail = 'true';
+  if (!input) {
+    result.textContent = '—';
+  } else if (!cents) {
+    result.textContent = tr('Escribe un importe positivo con hasta dos decimales.');
+  } else if (!Number.isInteger(count) || count < 1 || count > 100) {
+    result.textContent = tr('Indica entre 1 y 100 personas.');
+  } else {
+    const base = Math.floor(cents / count);
+    const extra = cents % count;
+    result.dataset.detail = String(extra > 0);
+    const payment = (n, amount) => n + (n === 1 ? tr(' persona paga ') : tr(' personas pagan ')) + euros(amount);
+    result.textContent = extra
+      ? payment(extra, base + 1) + ' · ' + payment(count - extra, base)
+      : euros(base);
+  }
+}
+el('quick-total').oninput = el('quick-count').oninput = quickSplit;
+el('large').onclick = () => {
+  const enabled = document.documentElement.classList.toggle('large-text');
+  el('large').setAttribute('aria-pressed',String(enabled));
+};
 function settle(members, entries) {
   const nets = new Map(members.map(name => [name, 0]));
   for (const entry of entries) {
@@ -105,6 +132,7 @@ el('portions').oninput = updateRemainder;
 function render() {
   el('share-fallback').hidden = true;
   el('share-status').textContent = '';
+  el('people-status').textContent = '';
   el('restart').hidden = !people.length;
   const selected=el('payer').value;
   el('people').replaceChildren(); el('payer').replaceChildren();
@@ -113,8 +141,8 @@ function render() {
     el('payer').add(new Option(name,name));
     const item=node('li',name);
     item.append(removeButton(tr('Quitar a ')+name,()=>{
-      if(expenses.some(e=>e.payer===name || e.shares.some(share=>share.name===name))){el('message').textContent=tr('Elimina primero los gastos en los que aparece esta persona.');return;}
-      people.splice(people.indexOf(name),1);render();el('message').textContent=tr('Participante eliminado.');
+      if(expenses.some(e=>e.payer===name || e.shares.some(share=>share.name===name))){el('people-status').textContent=tr('Elimina primero los gastos en los que aparece esta persona.');return;}
+      people.splice(people.indexOf(name),1);render();el('people-status').textContent=tr('Participante eliminado.');
     },true));
     el('people').append(item);
   });
@@ -152,10 +180,26 @@ function render() {
 }
 el('person').onsubmit=event=>{
   event.preventDefault();
-  const name=el('name').value.trim();
-  if(!name || people.some(p=>p.toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){el('message').textContent=tr('Introduce un nombre distinto para cada persona.');return;}
-  if (people.length >= 100) { el('message').textContent = tr('El máximo por cuenta es de 100 participantes.'); return; }
-  people.push(name);el('person').reset();render();el('message').textContent=name+tr(' se ha añadido al grupo.');el('name').focus();
+  const names = el('name').value.split(',').map(name => name.trim()).filter(Boolean);
+  const status = el('people-status');
+  const unique = new Set([...people,...names].map(name => name.toLocaleLowerCase('es')));
+  if (!names.length || unique.size !== people.length + names.length) {
+    status.textContent = tr('Introduce un nombre distinto para cada persona.');
+    return;
+  }
+  if (names.some(name => name.length > 32)) {
+    status.textContent = tr('Cada nombre puede tener hasta 32 caracteres.');
+    return;
+  }
+  if (unique.size > 100) {
+    status.textContent = tr('El máximo por cuenta es de 100 participantes.');
+    return;
+  }
+  people.push(...names);
+  el('person').reset();
+  render();
+  status.textContent = tr('Participantes') + ' · ' + people.length;
+  el('name').focus();
 };
 el('expense').onsubmit=event=>{
   event.preventDefault();
@@ -252,6 +296,7 @@ el('share').onclick = async () => {
 };
 el('restart').onclick = () => {
   if (!window.confirm(tr('¿Empezar otra cuenta y borrar la actual de esta pestaña? Puedes guardar una copia antes.'))) return;
+  el('quick-total').value = ''; el('quick-count').value = '2'; quickSplit();
   clearTicket(); people.length = 0; expenses.length = 0; resetExpense(); render();
   el('file-status').textContent = ''; el('message').textContent = tr('Nueva cuenta lista.'); el('name').focus();
 };
@@ -265,7 +310,7 @@ el('example').onclick = () => {
     {concept:tr('Tres cafés'),payer:'Luis',cents:540,shares:splitUnits([{name:'Luis',units:2},{name:'Marta',units:1}],540)}
   );
   render();
-  el('cuentas').scrollIntoView();
+  el('grupo').scrollIntoView();
   el('message').textContent = tr('Cena de ejemplo cargada. Puedes editar sus gastos.');
 };
 function validAccount(data) {
@@ -541,6 +586,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 }
 
 function updateAppLanguage() {
+  quickSplit();
   render();
   el('expense-title').textContent = tr(editing ? 'Editar gasto' : 'Añadir un gasto');
   el('save-expense').textContent = tr(editing ? 'Guardar cambios' : '+ Añadir gasto');
