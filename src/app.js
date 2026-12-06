@@ -323,6 +323,27 @@ function numberedRows(value, count) {
   }
   return [...indexes];
 }
+function pendingRows() {
+  return ticketRows.filter(row => !row.members.querySelectorAll('input:checked').length);
+}
+function showProgress() {
+  const count = ticketRows.length;
+  el('tracker').hidden = !count;
+  if (!count) return;
+  const done = count - pendingRows().length;
+  el('assigned').textContent = tr('Productos asignados') + ' · ' + done + '/' + count;
+  el('meter').max = count;
+  el('meter').value = done;
+  el('pending').hidden = done === count;
+}
+el('ticket-lines').onchange = showProgress;
+el('pending').onclick = () => {
+  const row = pendingRows()[0];
+  if (!row) return;
+  const target = row.members.querySelectorAll('input')[0] || el('name');
+  target.focus();
+  target.scrollIntoView({block:'center'});
+};
 function assignBatch(remaining) {
   const status = el('batch-status');
   const peopleBox = el('batch-people');
@@ -343,6 +364,7 @@ function assignBatch(remaining) {
   }
   status.textContent = tr('Productos ') + indexes.map(i => i + 1).join(', ') + tr(' asignados a ') + names.join(tr(' y ')) + '.';
   el('batch-numbers').value = '';
+  showProgress();
   for (const input of peopleBox.querySelectorAll('input')) input.checked = false;
 }
 el('batch-apply').onclick = () => assignBatch(false);
@@ -375,8 +397,10 @@ function refreshTicketPeople() {
       label.append(input); row.members.append(label);
     }
   });
+  showProgress();
 }
 function ticketSum() {
+  showProgress();
   const total = ticketRows.reduce((sum,row) => sum + (readCents(row.amount.value) || 0),0);
   el('ticket-sum').textContent = tr('Suma de las líneas: ') + euros(total);
   return total;
@@ -393,7 +417,10 @@ function addTicketLine(concept='',amount='') {
   const product = node('label',tr('Nombre (opcional)')); product.append(name);
   const cost = node('label',tr('Importe de la línea (€)')); cost.append(price);
   const all = node('button',tr('Marcar a todos'));
-  all.onclick = () => members.querySelectorAll('input').forEach(input => {input.checked = true;});
+  all.onclick = () => {
+    for (const input of members.querySelectorAll('input')) input.checked = true;
+    showProgress();
+  };
   box.append(legend,product,cost,all,members,removeButton(tr('Quitar línea'),() => {
     clearBatch(); ticketRows.splice(ticketRows.indexOf(row),1); box.remove(); refreshTicketPeople(); ticketSum();
   }));
@@ -433,6 +460,7 @@ function clearTicket() {
   el('sample-photo').hidden = true;
   clearBatch();
   photoRevision++; ticketRows.length = 0; el('ticket-lines').replaceChildren();
+  showProgress();
   for (const id of ['receipt-photo','receipt-text','ticket-total']) el(id).value = '';
   const canvas = el('receipt-preview'); canvas.hidden = true; canvas.width = 0;
   for (const id of ['ticket-status','scan-status','ticket-sum']) el(id).textContent = '';
