@@ -347,3 +347,63 @@ html[data-theme="dark"]{color-scheme:dark;background:#101c18}
 @media (forced-colors:active) {
   .ticket-members label:has(:checked) {outline:2px solid Highlight}
 }
+
+/* Instant split and reading controls */
+@media screen {
+  .preferences #large {width:44px;height:44px;padding:0;border-radius:50%;font-size:17px}
+  #large[aria-pressed=true] {background:#d6efb2;color:#123f34;border-color:#60894a}
+  .hero-actions .by-item {color:#fff;background:transparent;border:1px solid #aac6ba}
+  .hero-actions .by-item:hover {background:#255b4a}
+  .hero-actions a:first-child:hover {background:#edfbd8}
+  .instant {
+    display:grid;grid-template-columns:1.5fr 1fr .75fr 1.3fr;
+    align-items:center;gap:20px;margin-top:24px;padding:24px 28px;
+    background:#fffefa;border:1px solid #cdd4c5;border-radius:18px;
+  }
+  .instant>* {min-width:0}
+  .instant h2 {font-size:24px;letter-spacing:-.04em;line-height:1.2}
+  .instant p {font-size:15px;margin-top:6px}
+  .instant label {margin:0;font-size:16px}
+  .instant input {display:block;margin-top:5px;font-size:19px}
+  .instant-result {background:#e3f2cd;color:#103f35;padding:14px 18px;border-radius:13px}
+  .instant-result span {font-size:15px;font-weight:600}
+  .instant output {display:block;font-size:clamp(23px,2vw,32px);font-weight:750;line-height:1.25;font-variant-numeric:tabular-nums}
+  .instant output[data-detail=true] {font-size:18px;margin-top:4px}
+  [data-theme=dark] .instant {background:#1b2922;border-color:#526758}
+  [data-theme=dark] .instant-result {background:#274b3c;color:#e2f6bf}
+  #name-help {margin-top:8px}
+  #people-status:not(:empty) {margin-top:10px;font-weight:650}
+  #example {margin-bottom:12px}
+  .large-text body,.large-text .hero p,.large-text :is(.muted,label,legend,button,input,select,textarea,summary,.chips li,.ledger,a:not(.brand),.instant p,.instant-result span) {font-size:19px}
+  .large-text .workspace,.large-text .instant {grid-template-columns:minmax(0,1fr)}
+  .large-text header {height:auto;flex-wrap:wrap}
+  .large-text header nav {width:100%;order:3;justify-content:center;flex-wrap:wrap}
+  .large-text .actions>* {flex:1 1 215px}
+  .large-text .hero-actions a {font-size:18px}
+  .large-text .hero h1 {font-size:clamp(38px,6vw,80px)}
+  .large-text .chips button,.large-text .remove {min-height:44px;min-width:44px}
+  .large-text #receipt summary,.large-text #faq summary,.large-text .ticket-members label {font-size:19px}
+  .large-text .preferences button {font-size:16px}
+  .large-text #language-menu {width:180px;max-width:calc(100vw - 88px)}
+}
+@media screen and (max-width:900px) {
+  .instant {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;padding:20px}
+  .instant>div {grid-column:1/-1}
+  .instant-result {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+}
+@media screen and (max-width:490px) {
+  .preferences {gap:4px}
+  #language .globe {display:none}
+  .instant {padding:16px;margin-top:16px}
+  .instant h2 {font-size:22px}
+  .hero-actions>* {flex-basis:100%}
+  .large-text .row {flex-wrap:wrap}
+  .large-text .row>* {flex:1 1 100%;max-width:100%}
+}
+@media screen and (max-width:365px) {
+  header {justify-content:center}
+  header nav {flex-wrap:wrap;gap:4px 16px}
+  .preferences {width:100%;justify-content:center}
+  .language-control #language-menu {right:50%;transform:translateX(50%)}
+}
+@media print {.instant,.mobile-summary {display:none}}
