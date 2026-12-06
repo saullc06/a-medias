@@ -1,7 +1,12 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 const routes={};
 for(const [path,file,type] of [['/','index.html','text/html'],['/informacion','info.html','text/html'],['/languages.js','languages.js','text/javascript'],['/preferences.js','preferences.js','text/javascript'],['/app.js','app.js','text/javascript'],['/app.css','app.css','text/css']]){
-  routes[path]=[type+'; charset=utf-8',readFileSync('src/'+file,'utf8')];
+  let content = readFileSync('src/' + file, 'utf8');
+  if (file === 'info.html') {
+    // Never include a commented owner draft in the public response.
+    content = content.replace(/<!--\s*TITULAR[\s\S]*?-->/gi, '');
+  }
+  routes[path] = [type + '; charset=utf-8', content];
 }
 routes['/ticket-mesa-8.png'] = ['image/png',readFileSync('src/ticket-mesa-8.png').toString('base64')];
 // Set sponsor.json to {advertiser, message, url} for an agreed direct campaign.
