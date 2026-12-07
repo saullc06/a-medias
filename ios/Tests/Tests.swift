@@ -78,3 +78,21 @@ extension Tests {
         XCTAssertEqual(meal.total,1106)
     }
 }
+
+extension Tests {
+    func testTripNamesAndDeletedEntries() {
+        let shared = Product(price: "23,90", diners: ["Ana", "Sol"])
+        var first = Dinner(names: "Ana,Sol", payer: "Ana", rows: [shared], journey: " Roma ")
+        var second = first
+        second.id = UUID()
+        second.journey = "Lisboa"
+        first.category = "Ocio"
+        var library = LibraryData(history: [first, second])
+        XCTAssertEqual(library.trips, ["Lisboa","Roma"])
+        XCTAssertEqual(Report.grouped(library.history, trip: "Roma").first?.total, 2390)
+        XCTAssertEqual(Report.grouped(library.history).first?.total, 4780)
+        library.history.removeFirst()
+        XCTAssertEqual(library.trips, ["Lisboa"])
+        XCTAssertTrue(Report.grouped(library.history, trip: "Roma").isEmpty)
+    }
+}
