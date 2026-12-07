@@ -60,10 +60,10 @@ struct Quick: View {
                 TextField("Total", text: $data.quickPrice).keyboardType(.decimalPad)
                 Stepper("Personas: \(data.quickCount)", value: $data.quickCount, in: 1...100)
             }
-            if let money = cents(data.quickPrice), money > 0 {
+            if let amount = cents(data.quickPrice), amount > 0 {
                 let count = data.quickCount
-                let base = money / count
-                let extra = money % count
+                let base = amount / count
+                let extra = amount % count
                 if extra == 0 {
                     AmountCard(caption: "Por persona", amount: money(base, code))
                 } else {
@@ -88,6 +88,14 @@ struct Members: View {
             ))
         }
         Button("Marcar a todos") { chosen = Set(people) }
+    }
+}
+
+extension Product {
+    func detail(currency: String) -> String {
+        let amount = price.isEmpty ? "Falta precio" : price + " " + currency
+        let names = diners.isEmpty ? "Sin asignar" : diners.sorted().joined(separator: ", ")
+        return amount + " · " + names
     }
 }
 
@@ -138,8 +146,7 @@ struct Editor: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text("\(number). " + (row.title.isEmpty ? "Producto" : row.title))
-                            Text((row.price.isEmpty ? "Falta precio" : row.price + " " + bill.code) + " · " +
-                                (row.diners.isEmpty ? "Sin asignar" : row.diners.sorted().joined(separator: ", ")))
+                            Text(row.detail(currency: bill.code))
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                     }
