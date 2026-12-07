@@ -2,7 +2,7 @@ name: iPhone
 on:
   workflow_dispatch:
   push:
-    branches: [iphone/nativa]
+    branches: ["iphone/**"]
     paths: ['ios/**', '.github/workflows/ios.yml']
 permissions:
   contents: read

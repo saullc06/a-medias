@@ -11,10 +11,23 @@ struct AMediasApp: App {
                     .tabItem { Label("Cuenta", systemImage: "receipt") }.tag(0)
                 NavigationStack { Quick(data: $store.data) }
                     .tabItem { Label("Dividir", systemImage: "divide.circle") }.tag(1)
+                NavigationStack { Reports(data: $store.data, tab: $tab) }
+                    .tabItem { Label("Viajes", systemImage: "suitcase") }.tag(3)
+                NavigationStack { Statistics(history: store.data.history) }
+                    .tabItem { Label("Estadísticas", systemImage: "chart.bar.fill") }.tag(4)
                 NavigationStack { Saved(data: $store.data, tab: $tab) }
                     .tabItem { Label("Mis cuentas", systemImage: "clock.arrow.circlepath") }.tag(2)
             }
-            .tint(Color(red: 0.07, green: 0.54, blue: 0.37))
+            .tint(Brand.accent)
+            .fullScreenCover(isPresented: Binding(
+                get: { store.data.welcomed != true },
+                set: { if !$0 { store.data.welcomed = true } }
+            )) {
+                Welcome { destination in
+                    tab = destination
+                    store.data.welcomed = true
+                }
+            }
             .safeAreaInset(edge: .top) {
                 if !store.warning.isEmpty { Text(store.warning).padding().background(.orange).foregroundStyle(.black) }
             }
@@ -30,9 +43,9 @@ struct AmountCard: View {
             Label(caption, systemImage: "divide.circle.fill").font(.headline)
             Text(amount).font(.largeTitle.bold()).monospacedDigit().fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Color(red: 0.87, green: 0.98, blue: 0.71))
+        .foregroundStyle(Brand.lime)
         .padding(22).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(red: 0.03, green: 0.25, blue: 0.20))
+        .background(Brand.pine)
         .listRowInsets(EdgeInsets())
     }
 }
@@ -41,8 +54,10 @@ struct Quick: View {
     @Binding var data: LibraryData
     var body: some View {
         Form {
+            let code = data.quickCurrency ?? "EUR"
             Section("A partes iguales") {
-                TextField("Total en euros", text: $data.quickPrice).keyboardType(.decimalPad)
+                CurrencyPicker(value: $data.quickCurrency)
+                TextField("Total", text: $data.quickPrice).keyboardType(.decimalPad)
                 Stepper("Personas: \(data.quickCount)", value: $data.quickCount, in: 1...100)
             }
             if let money = cents(data.quickPrice), money > 0 {
@@ -50,9 +65,9 @@ struct Quick: View {
                 let base = money / count
                 let extra = money % count
                 if extra == 0 {
-                    AmountCard(caption: "Por persona", amount: euros(base))
+                    AmountCard(caption: "Por persona", amount: money(base, code))
                 } else {
-                    AmountCard(caption: "Reparto exacto", amount: "\(extra) × \(euros(base+1))\n\(count-extra) × \(euros(base))")
+                    AmountCard(caption: "Reparto exacto", amount: "\(extra) × \(money(base+1, code))\n\(count-extra) × \(money(base, code))")
                     Text("El primer grupo aporta un céntimo más por persona para cuadrar el total.")
                 }
             } else if !data.quickPrice.isEmpty { Text("Usa un importe positivo con hasta dos decimales.") }
@@ -84,10 +99,11 @@ struct Editor: View {
     var bill: Dinner { data.draft }
     var body: some View {
         Form {
-            AmountCard(caption: "Total de la cuenta", amount: euros(bill.total))
+            AmountCard(caption: "Total · " + bill.code, amount: money(bill.total, bill.code))
+            BillOptions(bill: $data.draft, trips: data.trips)
             if saved { Text("Cuenta guardada en Mis cuentas.").foregroundStyle(.secondary) }
             Section("Tu grupo") {
-                TextField("Nombre de la cena (opcional)", text: $data.draft.title)
+                TextField("Nombre del gasto (opcional)", text: $data.draft.title)
                 TextField("Ana, Luis, Marta", text: $data.draft.names, axis: .vertical).autocorrectionDisabled()
                 if bill.validPeople {
                     Picker("Quién pagó", selection: $data.draft.payer) {
@@ -111,7 +127,7 @@ struct Editor: View {
                     let number = (bill.rows.firstIndex(where: { $0.id == row.id }) ?? 0) + 1
                     DisclosureGroup {
                         TextField("Producto (opcional)", text: $row.title)
-                        TextField("Importe en euros", text: $row.price).keyboardType(.decimalPad)
+                        TextField("Importe", text: $row.price).keyboardType(.decimalPad)
                         if bill.validPeople {
                             Members(people: bill.people, chosen: $row.diners)
                             Picker("Pagó", selection: $row.paidBy) {
@@ -122,15 +138,16 @@ struct Editor: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text("\(number). " + (row.title.isEmpty ? "Producto" : row.title))
-                            Text((row.price.isEmpty ? "Falta precio" : row.price + " €") + " · " +
+                            Text((row.price.isEmpty ? "Falta precio" : row.price + " " + bill.code) + " · " +
                                 (row.diners.isEmpty ? "Sin asignar" : row.diners.sorted().joined(separator: ", ")))
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                     }
                 }.onDelete { data.draft.rows.remove(atOffsets: $0) }
                 Button { data.draft.rows.append(Product()) } label: { Label("Añadir producto", systemImage: "plus.circle") }
-                TextField("Total del ticket para comprobar (€)", text: $data.draft.printed).keyboardType(.decimalPad)
+                TextField("Total antes de propina (opcional)", text: $data.draft.printed).keyboardType(.decimalPad)
             }
+            TipOptions(bill: $data.draft)
             Section("Quién paga a quién") {
                 if let problem = bill.problem { Text(problem) }
                 else {
@@ -203,10 +220,12 @@ struct Saved: View {
                 ForEach(data.history) { meal in
                     NavigationLink {
                         List {
-                            AmountCard(caption: meal.label, amount: euros(meal.total))
+                            AmountCard(caption: meal.label, amount: money(meal.total, meal.code))
+                            Text([meal.trip, meal.kind, meal.code].filter { !$0.isEmpty }.joined(separator: " · "))
+                            if meal.tip > 0 { LabeledContent("Propina incluida", value: money(meal.tip, meal.code)) }
                             Settlement(bill: meal)
                             ForEach(meal.rows) { row in
-                                Text(row.title + " · " + euros(cents(row.price) ?? 0))
+                                Text(row.title + " · " + money(cents(row.price) ?? 0, meal.code))
                                 Text(row.diners.sorted().joined(separator: ", ")).foregroundStyle(.secondary)
                             }
                             Button("Abrir una copia") { start(meal) }
@@ -214,10 +233,13 @@ struct Saved: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(meal.label).font(.headline)
-                            Text(meal.date.formatted(date: .abbreviated, time: .omitted) + " · " + euros(meal.total))
+                            Text(meal.day.formatted(date: .abbreviated, time: .omitted) + " · " + money(meal.total, meal.code))
                         }
                     }
                 }.onDelete { data.history.remove(atOffsets: $0) }
+            }
+            Section {
+                Button("Volver a ver la bienvenida") { data.welcomed = false }
             }
             Section("Privacidad") {
                 Text("Las cuentas y los grupos se guardan en el dispositivo. El lector procesa las fotos localmente. Desliza una fila a la izquierda para eliminarla. Al compartir, tú eliges la aplicación de destino.")

@@ -42,3 +42,39 @@ final class Tests: XCTestCase {
         XCTAssertNotNil(bill.problem)
     }
 }
+
+extension Tests {
+    func testTripAndCurrencyIsolation() {
+        let names = "Ana,Leo"
+        let dinner = Dinner(names: names, payer: "Ana", printed: "40", rows: [
+            Product(price: "40", diners: ["Ana","Leo"])
+        ], journey: "Lisboa", tipRate: 10)
+        var taxi = Dinner(names: names, payer: "Leo", rows: [
+            Product(price: "12", diners: ["Ana","Leo"])
+        ], journey: "Lisboa", category: "Transporte")
+        var pounds = taxi
+        pounds.currency = "GBP"
+        let reports = Report.grouped([dinner,taxi,pounds], trip: "Lisboa")
+        XCTAssertEqual(reports.map(\.code), ["EUR","GBP"])
+        XCTAssertEqual(reports.map(\.total), [5600,1200])
+        XCTAssertEqual(reports.first?.balances["Ana"],1600)
+        XCTAssertEqual(reports.first?.tips,400)
+        XCTAssertEqual(reports.first?.categories["Transporte"],1200)
+        taxi.fixedTip = "0,01"
+        XCTAssertEqual(taxi.total,1201)
+        XCTAssertEqual(taxi.balances.values.reduce(0,+),0)
+        taxi.fixedTip = "-2"
+        XCTAssertNotNil(taxi.problem)
+    }
+
+    func testLegacyDinnerAndRounding() throws {
+        var meal = Dinner(names: "Ana,Leo", payer: "Leo", rows: [Product(price: "10,05", diners: ["Ana","Leo"])])
+        let encoded = try JSONEncoder().encode(meal)
+        let decoded = try JSONDecoder().decode(Dinner.self, from: encoded)
+        XCTAssertEqual(decoded.code,"EUR")
+        XCTAssertEqual(decoded.tip,0)
+        meal.tipRate = 10
+        XCTAssertEqual(meal.tip,101)
+        XCTAssertEqual(meal.total,1106)
+    }
+}
