@@ -10,8 +10,10 @@ func cents(_ value: String) -> Int? {
     return integer * 100 + (Int((fraction + "00").prefix(2)) ?? 0)
 }
 
-func euros(_ value: Int) -> String {
-    (Decimal(value) / 100).formatted(.currency(code: "EUR"))
+let currencies = ["EUR", "USD", "GBP", "CHF", "MXN", "CAD", "AUD", "BRL", "PEN", "MAD"]
+
+func money(_ value: Int, _ code: String) -> String {
+    (Decimal(value) / 100).formatted(.currency(code: code))
 }
 
 struct Product: Identifiable, Codable, Equatable {
@@ -33,6 +35,18 @@ struct Dinner: Codable, Identifiable, Equatable {
     var pendingNames = ""
     var pendingProducts = ""
 
+    // Optional additions preserve accounts saved by version 1.0.
+    var currency: String?
+    var journey: String?
+    var category: String?
+    var expenseDate: Date?
+    var tipRate: Int?
+    var fixedTip: String?
+
+    var code: String { currency ?? "EUR" }
+    var trip: String { (journey ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+    var day: Date { expenseDate ?? date }
+    var kind: String { category ?? "Comida" }
     var people: [String] {
         names.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
@@ -40,7 +54,12 @@ struct Dinner: Codable, Identifiable, Equatable {
         let list = people
         return (2...100).contains(list.count) && Set(list.map { $0.lowercased() }).count == list.count
     }
-    var total: Int { rows.reduce(0) { $0 + (cents($1.price) ?? 0) } }
+    var subtotal: Int { rows.reduce(0) { $0 + (cents($1.price) ?? 0) } }
+    var tip: Int {
+        if let rate = tipRate { return (subtotal * rate + 50) / 100 }
+        return cents(fixedTip ?? "") ?? 0
+    }
+    var total: Int { subtotal + tip }
     var label: String { title.isEmpty ? people.joined(separator: ", ") : title }
     var problem: String? {
         if !validPeople { return "Añade de 2 a 100 nombres distintos, separados por comas." }
@@ -52,40 +71,35 @@ struct Dinner: Codable, Identifiable, Equatable {
             if row.diners.isEmpty || !row.diners.isSubset(of: group) { return item + " · Revisa los comensales." }
             if !group.contains(row.paidBy.isEmpty ? payer : row.paidBy) { return item + " · Elige quién pagó." }
         }
-        if !printed.isEmpty && cents(printed) != total { return "El total escrito y la suma de productos son distintos." }
+        if tipRate == nil, let value = fixedTip, !value.isEmpty, cents(value) == nil {
+            return "Revisa la propina. Usa como máximo dos decimales."
+        }
+        if tip > 0 && !group.contains(payer) { return "Indica quién adelantó la propina en Quién pagó." }
+        if !printed.isEmpty && cents(printed) != subtotal { return "El total escrito y la suma de productos son distintos." }
         return nil
     }
     var balances: [String:Int] {
         var net = Dictionary(uniqueKeysWithValues: Set(people).map { ($0, 0) })
         guard problem == nil else { return net }
-        for row in rows {
-            let amount = cents(row.price) ?? 0
-            let members = people.filter { row.diners.contains($0) }
-            net[row.paidBy.isEmpty ? payer : row.paidBy, default: 0] += amount
+        func distribute(_ amount: Int, _ paidBy: String, _ members: [String]) {
+            net[paidBy, default: 0] += amount
             for (i, name) in members.enumerated() {
                 net[name, default: 0] -= amount / members.count + (i < amount % members.count ? 1 : 0)
             }
         }
+        if tip > 0 { distribute(tip, payer, people) }
+        for row in rows {
+            distribute(cents(row.price) ?? 0, row.paidBy.isEmpty ? payer : row.paidBy,
+                       people.filter { row.diners.contains($0) })
+        }
         return net
     }
-    var transfers: [String] {
-        var net = balances
-        var lines: [String] = []
-        for debtor in people where net[debtor, default: 0] < 0 {
-            for creditor in people where net[creditor, default: 0] > 0 {
-                let amount = min(-net[debtor, default: 0], net[creditor, default: 0])
-                if amount == 0 { break }
-                net[debtor, default: 0] += amount
-                net[creditor, default: 0] -= amount
-                lines.append("\(debtor) paga \(euros(amount)) a \(creditor)")
-            }
-        }
-        return lines.isEmpty ? ["Las cuentas están saldadas."] : lines
-    }
+    var transfers: [String] { settle(balances, order: people, code: code) }
     var summary: String {
-        (["A Medias · " + label, "Total " + euros(total)] + transfers).joined(separator: "\n")
+        var lines = ["A Medias · " + label, "Total " + money(total, code) + " · " + code]
+        if tip > 0 { lines.append("Propina incluida: " + money(tip, code)) }
+        return (lines + transfers).joined(separator: "\n")
     }
-
     mutating func assign(remaining: Bool) -> Bool {
         let selected = Set(pendingNames.components(separatedBy: ",").filter { !$0.isEmpty })
         guard !selected.isEmpty, selected.isSubset(of: Set(people)) else { return false }
@@ -108,6 +122,47 @@ struct Dinner: Codable, Identifiable, Equatable {
     }
 }
 
+func settle(_ balances: [String:Int], order people: [String], code: String) -> [String] {
+    var net = balances
+    var lines: [String] = []
+    for debtor in people where net[debtor, default: 0] < 0 {
+        for creditor in people where net[creditor, default: 0] > 0 {
+            let amount = min(-net[debtor, default: 0], net[creditor, default: 0])
+            if amount == 0 { break }
+            net[debtor, default: 0] += amount
+            net[creditor, default: 0] -= amount
+            lines.append("\(debtor) paga \(money(amount, code)) a \(creditor)")
+        }
+    }
+    return lines.isEmpty ? ["Las cuentas están saldadas."] : lines
+}
+
+struct Report {
+    let code: String
+    let bills: [Dinner]
+    var total: Int { bills.reduce(0) { $0 + $1.total } }
+    var tips: Int { bills.reduce(0) { $0 + $1.tip } }
+    var categories: [String:Int] {
+        bills.reduce(into: [:]) { $0[$1.kind, default: 0] += $1.total }
+    }
+    var balances: [String:Int] {
+        var net: [String:Int] = [:]
+        for bill in bills {
+            for (person, amount) in bill.balances { net[person, default: 0] += amount }
+        }
+        return net
+    }
+    var transfers: [String] {
+        let net = balances
+        return settle(net, order: net.keys.sorted(), code: code)
+    }
+    static func grouped(_ history: [Dinner], trip: String? = nil) -> [Report] {
+        let selected = history.filter { trip == nil || $0.trip == trip }
+        let groups = Dictionary(grouping: selected, by: \.code)
+        return groups.keys.sorted().map { Report(code: $0, bills: (groups[$0] ?? []).sorted { $0.day > $1.day }) }
+    }
+}
+
 struct Group: Codable, Identifiable, Equatable {
     var id = UUID()
     let name: String
@@ -121,6 +176,9 @@ struct LibraryData: Codable, Equatable {
     var quickPrice = ""
     var quickCount = 2
     var groupTitle = ""
+    var quickCurrency: String?
+    var welcomed: Bool?
+    var trips: [String] { Set(history.map(\.trip).filter { !$0.isEmpty }).sorted() }
     mutating func archive() {
         guard draft.problem == nil else { return }
         draft.date = Date()
